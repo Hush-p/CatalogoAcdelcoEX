@@ -10,6 +10,19 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzbVBmd8A20KTIFeoEU6
 
 let cache = { pecas: [], aplicacoes: [], concorrentes: [] };
 
+// Função para padronizar as colunas da planilha (remove espaços fantasmas e maiúsculas)
+function limparChaves(array) {
+    if (!array || !Array.isArray(array)) return [];
+    return array.map(obj => {
+        let novoObj = {};
+        for (let chave in obj) {
+            let chaveLimpa = chave.toString().toLowerCase().trim();
+            novoObj[chaveLimpa] = obj[chave];
+        }
+        return novoObj;
+    });
+}
+
 async function sincronizarPlanilha() {
     console.log("⏳ Baixando dados da planilha... Aguarde.");
     try {
@@ -19,26 +32,30 @@ async function sincronizarPlanilha() {
             axios.get(`${SCRIPT_URL}?sheet=concorrentes`)
         ]);
 
-        const pecasRaw = resPecas.data || [];
-        cache.aplicacoes = resAplicacoes.data || [];
-        cache.concorrentes = resConcorrentes.data || [];
+        // Limpa todas as colunas para evitar o bug de espaço em branco no cabeçalho do Sheets
+        const pecasRaw = limparChaves(resPecas.data);
+        cache.aplicacoes = limparChaves(resAplicacoes.data);
+        cache.concorrentes = limparChaves(resConcorrentes.data);
 
         cache.pecas = pecasRaw.map(peca => {
-            // CORREÇÃO AQUI: Força o SKU a ser texto para a busca funcionar perfeitamente
+            // Se a planilha estiver vazia em algum campo, garante que seja undefined
+            if (!peca.sku) return null;
+
+            // Força o SKU a ser texto limpo
             peca.sku = String(peca.sku).trim();
 
-            const convs = cache.concorrentes.filter(c => String(c.sku).trim() === peca.sku);
+            const convs = cache.concorrentes.filter(c => c.sku && String(c.sku).trim() === peca.sku);
             const codigos = convs.map(c => c.pn_competidor).join(' ');
 
-            const apps = cache.aplicacoes.filter(a => String(a.sku).trim() === peca.sku);
-            const carros = apps.map(a => `${a.marca} ${a.modelo}`).join(' ');
+            const apps = cache.aplicacoes.filter(a => a.sku && String(a.sku).trim() === peca.sku);
+            const carros = apps.map(a => `${a.marca || ''} ${a.modelo || ''}`).join(' ');
 
             peca.termos_ocultos = `${peca.codigo_oem || ''} ${codigos} ${carros}`.toLowerCase();
             peca.apps_embutidas = apps;
             return peca;
-        });
+        }).filter(p => p !== null); // Remove linhas vazias
 
-        console.log(`✅ Sincronização concluída! Catálogo inteligente pronto.`);
+        console.log(`✅ Sincronização concluída! ${cache.pecas.length} peças prontas para busca.`);
     } catch (error) {
         console.error("❌ Erro ao baixar dados. Verifique a URL do Apps Script.");
     }
@@ -51,22 +68,24 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/api/pecas', (req, res) => res.json(cache.pecas));
 
 app.get('/api/pecas/:sku/aplicacoes', (req, res) => {
-    const aplicacoes = cache.aplicacoes.filter(a => String(a.sku).trim() === String(req.params.sku).trim());
+    const sku = String(req.params.sku).trim();
+    const aplicacoes = cache.aplicacoes.filter(a => a.sku && String(a.sku).trim() === sku);
     res.json(aplicacoes);
 });
 
 app.get('/api/pecas/:sku/concorrentes', (req, res) => {
-    const concorrentes = cache.concorrentes.filter(c => String(c.sku).trim() === String(req.params.sku).trim());
+    const sku = String(req.params.sku).trim();
+    const concorrentes = cache.concorrentes.filter(c => c.sku && String(c.sku).trim() === sku);
     res.json(concorrentes);
 });
 
 app.get('/api/pecas/:sku/relacionadas', (req, res) => {
     const skuOriginal = String(req.params.sku).trim();
     
-    const appsDaPeca = cache.aplicacoes.filter(a => String(a.sku).trim() === skuOriginal);
+    const appsDaPeca = cache.aplicacoes.filter(a => a.sku && String(a.sku).trim() === skuOriginal);
     if (appsDaPeca.length === 0) return res.json([]);
 
-    const carrosCompativeis = new Set(appsDaPeca.map(a => `${a.marca} ${a.modelo}`.toUpperCase()));
+    const carrosCompativeis = new Set(appsDaPeca.map(a => `${a.marca || ''} ${a.modelo || ''}`.toUpperCase().trim()));
 
     const peçasRelacionadas = [];
     
@@ -77,8 +96,11 @@ app.get('/api/pecas/:sku/relacionadas', (req, res) => {
         
         if (peca.apps_embutidas) {
             for (let i = 0; i < peca.apps_embutidas.length; i++) {
-                const carroDestaPeca = `${peca.apps_embutidas[i].marca} ${peca.apps_embutidas[i].modelo}`.toUpperCase();
-                if (carrosCompativeis.has(carroDestaPeca)) {
+                const app = peca.apps_embutidas[i];
+                const carroDestaPeca = `${app.marca || ''} ${app.modelo || ''}`.toUpperCase().trim();
+                
+                // Ignora se o carro estiver vazio
+                if (carroDestaPeca.length > 2 && carrosCompativeis.has(carroDestaPeca)) {
                     temCarroEmComum = true;
                     break;
                 }
@@ -86,11 +108,7 @@ app.get('/api/pecas/:sku/relacionadas', (req, res) => {
         }
         
         if (temCarroEmComum) {
-            peçasRelacionadas.push({
-                sku: peca.sku,
-                nome: peca.nome,
-                descricao: peca.descricao
-            });
+            peçasRelacionadas.push({ sku: peca.sku, nome: peca.nome, descricao: peca.descricao });
         }
     });
 
