@@ -9,8 +9,8 @@ const PORT = process.env.PORT || 8080;
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzbVBmd8A20KTIFeoEU688CxsEBDM81mu4tSwLbsYLks9_9xkRHTveNzOnp_aOejOrSug/exec';
 
 let cache = { pecas: [], aplicacoes: [], concorrentes: [] };
+let isSincronizando = false; // Trava de segurança para o Cloud Run
 
-// Função para padronizar as colunas da planilha (remove espaços fantasmas e maiúsculas)
 function limparChaves(array) {
     if (!array || !Array.isArray(array)) return [];
     return array.map(obj => {
@@ -23,8 +23,22 @@ function limparChaves(array) {
     });
 }
 
-async function sincronizarPlanilha() {
-    console.log("⏳ Baixando dados da planilha... Aguarde.");
+// Essa função agora é ativada apenas quando alguém acessa o site
+async function garantirDados() {
+    // Se o banco já estiver cheio, responde instantaneamente
+    if (cache.pecas.length > 0) return true;
+    
+    // Se várias pessoas abrirem o site junto, manda as outras aguardarem o primeiro download terminar
+    if (isSincronizando) {
+        while(isSincronizando) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+        }
+        return true;
+    }
+
+    isSincronizando = true;
+    console.log("⏳ Cloud Run: Baixando dados da planilha...");
+    
     try {
         const [resPecas, resAplicacoes, resConcorrentes] = await Promise.all([
             axios.get(`${SCRIPT_URL}?sheet=pecas`),
@@ -32,16 +46,12 @@ async function sincronizarPlanilha() {
             axios.get(`${SCRIPT_URL}?sheet=concorrentes`)
         ]);
 
-        // Limpa todas as colunas para evitar o bug de espaço em branco no cabeçalho do Sheets
         const pecasRaw = limparChaves(resPecas.data);
         cache.aplicacoes = limparChaves(resAplicacoes.data);
         cache.concorrentes = limparChaves(resConcorrentes.data);
 
         cache.pecas = pecasRaw.map(peca => {
-            // Se a planilha estiver vazia em algum campo, garante que seja undefined
             if (!peca.sku) return null;
-
-            // Força o SKU a ser texto limpo
             peca.sku = String(peca.sku).trim();
 
             const convs = cache.concorrentes.filter(c => c.sku && String(c.sku).trim() === peca.sku);
@@ -53,33 +63,42 @@ async function sincronizarPlanilha() {
             peca.termos_ocultos = `${peca.codigo_oem || ''} ${codigos} ${carros}`.toLowerCase();
             peca.apps_embutidas = apps;
             return peca;
-        }).filter(p => p !== null); // Remove linhas vazias
+        }).filter(p => p !== null);
 
-        console.log(`✅ Sincronização concluída! ${cache.pecas.length} peças prontas para busca.`);
+        console.log(`✅ Sincronização concluída! ${cache.pecas.length} peças prontas.`);
     } catch (error) {
-        console.error("❌ Erro ao baixar dados. Verifique a URL do Apps Script.");
+        console.error("❌ Erro ao baixar dados:", error.message);
+    } finally {
+        isSincronizando = false;
     }
+    
+    return true;
 }
-
-sincronizarPlanilha();
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/api/pecas', (req, res) => res.json(cache.pecas));
+// Agora TODAS as rotas travam e aguardam o garantirDados() terminar
+app.get('/api/pecas', async (req, res) => {
+    await garantirDados();
+    res.json(cache.pecas);
+});
 
-app.get('/api/pecas/:sku/aplicacoes', (req, res) => {
+app.get('/api/pecas/:sku/aplicacoes', async (req, res) => {
+    await garantirDados();
     const sku = String(req.params.sku).trim();
     const aplicacoes = cache.aplicacoes.filter(a => a.sku && String(a.sku).trim() === sku);
     res.json(aplicacoes);
 });
 
-app.get('/api/pecas/:sku/concorrentes', (req, res) => {
+app.get('/api/pecas/:sku/concorrentes', async (req, res) => {
+    await garantirDados();
     const sku = String(req.params.sku).trim();
     const concorrentes = cache.concorrentes.filter(c => c.sku && String(c.sku).trim() === sku);
     res.json(concorrentes);
 });
 
-app.get('/api/pecas/:sku/relacionadas', (req, res) => {
+app.get('/api/pecas/:sku/relacionadas', async (req, res) => {
+    await garantirDados();
     const skuOriginal = String(req.params.sku).trim();
     
     const appsDaPeca = cache.aplicacoes.filter(a => a.sku && String(a.sku).trim() === skuOriginal);
@@ -93,20 +112,17 @@ app.get('/api/pecas/:sku/relacionadas', (req, res) => {
         if (peca.sku === skuOriginal) return;
         
         let temCarroEmComum = false;
-        
         if (peca.apps_embutidas) {
             for (let i = 0; i < peca.apps_embutidas.length; i++) {
                 const app = peca.apps_embutidas[i];
                 const carroDestaPeca = `${app.marca || ''} ${app.modelo || ''}`.toUpperCase().trim();
                 
-                // Ignora se o carro estiver vazio
                 if (carroDestaPeca.length > 2 && carrosCompativeis.has(carroDestaPeca)) {
                     temCarroEmComum = true;
                     break;
                 }
             }
         }
-        
         if (temCarroEmComum) {
             peçasRelacionadas.push({ sku: peca.sku, nome: peca.nome, descricao: peca.descricao });
         }
@@ -115,4 +131,4 @@ app.get('/api/pecas/:sku/relacionadas', (req, res) => {
     res.json(peçasRelacionadas.slice(0, 30));
 });
 
-app.listen(PORT, () => console.log(`🚀 Servidor rodando na porta ${PORT}`));
+app.listen(PORT, () => console.log(`🚀 Servidor Cloud Run rodando na porta ${PORT}`));
