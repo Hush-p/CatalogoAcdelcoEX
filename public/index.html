@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ACDelco Catálogo</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            --ios-bg: #f5f5f7;
+            --ios-card: #ffffff;
+            --ios-text: #1d1d1f;
+            --ios-text-muted: #86868b;
+            --ios-blue: #0071e3;
+            --acdelco-blue: #0033a0;
+            --acdelco-red: #d32f2f;
+            --border: rgba(0,0,0,0.08);
+            --blur-bg: rgba(255,255,255,0.72);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--ios-bg);
+            color: var(--ios-text);
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .hidden { display: none !important; }
+
+        /* ================= HOME ================= */
+        #home-view {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            background: #ffffff;
+        }
+
+        .home-logo-img { 
+            max-height: 90px; 
+            width: auto; 
+            margin-bottom: 40px; 
+            object-fit: contain;
+        }
+        
+        .search-box-home {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            fill: var(--ios-text-muted);
+        }
+
+        .search-input-home {
+            width: 100%;
+            padding: 18px 20px 18px 50px;
+            font-size: 16px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            outline: none;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+        .search-input-home:focus { box-shadow: 0 6px 32px rgba(0,0,0,0.12); border-color: transparent; }
+
+        .home-buttons { margin-top: 30px; display: flex; gap: 12px; }
+        .btn-home {
+            background: #f5f5f7;
+            color: var(--ios-text);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-home:hover { background: #e8e8ed; }
+
+        /* ================= RESULTADOS ================= */
+        header {
+            position: sticky;
+            top: 0;
+            background: var(--blur-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            z-index: 100;
+        }
+        
+        .header-logo-img { 
+            height: 28px; 
+            width: auto; 
+            cursor: pointer; 
+            object-fit: contain;
+        }
+        
+        .search-box-nav { flex-grow: 1; max-width: 600px; position: relative; }
+        .search-input-nav {
+            width: 100%;
+            padding: 12px 16px 12px 42px;
+            font-size: 15px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: #ffffff;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        /* FILTROS AVANÇADOS */
+        .filters-bar {
+            background: #ffffff;
+            padding: 12px 24px;
+            display: flex;
+            gap: 12px;
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+        }
+        .filter-select {
+            padding: 10px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--ios-text);
+            background: #f9f9fb;
+            outline: none;
+            cursor: pointer;
+            min-width: 140px;
+        }
+        .filter-select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* GRID DE PEÇAS */
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 24px; }
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+
+        .card {
+            background: var(--ios-card);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: 0.2s;
+        }
+        .card:hover { transform: scale(1.01); box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
+
+        .sku-label { font-size: 12px; font-weight: 700; color: var(--acdelco-red); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px; }
+        .card-title { font-size: 18px; font-weight: 600; margin: 0 0 8px 0; color: var(--ios-text); }
+        .card-desc { font-size: 14px; color: var(--ios-text-muted); line-height: 1.5; flex-grow: 1; margin-bottom: 24px; }
+
+        .card-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+        .btn-action {
+            background: #f5f5f7;
+            border: none;
+            padding: 10px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ios-blue);
+            transition: 0.2s;
+        }
+        .btn-action:hover { background: #e8e8ed; }
+        .btn-action svg { width: 18px; height: 18px; }
+
+        /* PAGINAÇÃO */
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 40px; padding-bottom: 40px; }
+        .btn-page { background: #ffffff; border: 1px solid var(--border); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ios-text); box-shadow: 0 2px 8px rgba(0,0,0,0.04); transition: 0.2s;}
+        .btn-page:hover:not(:disabled) { background: #f5f5f7; }
+        .btn-page:disabled { opacity: 0.3; cursor: not-allowed; }
+        .page-info { font-size: 14px; font-weight: 500; color: var(--ios-text-muted); }
+
+        /* MODAIS */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); justify-content: center; align-items: flex-end; z-index: 1000; }
+        .modal { background: white; border-radius: 24px 24px 0 0; width: 100%; max-width: 600px; max-height: 85vh; display: flex; flex-direction: column; animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        @media(min-width: 600px) { .modal { border-radius: 24px; align-self: center; } .modal-overlay { align-items: center; padding: 20px;} }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        .modal-header { padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .modal-header h3 { margin: 0; font-size: 18px; font-weight: 600; }
+        .close-btn { width: 30px; height: 30px; background: #f0f0f2; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; font-weight: 600; color: var(--ios-text-muted); }
+        .modal-body { padding: 0; overflow-y: auto; }
+        .modal-item { padding: 16px 24px; border-bottom: 1px solid #f5f5f7; display: flex; flex-direction: column; gap: 4px; transition: background 0.2s; }
+        .modal-item:hover { background: #f8f9fa; }
+        .item-title { font-size: 15px; font-weight: 600; color: var(--ios-text); }
+        .item-subtitle { font-size: 13px; color: var(--ios-text-muted); }
+        
+        .loading { text-align: center; padding: 40px; color: var(--ios-text-muted); font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div id="home-view">
+        <img src="logo.png" alt="Logo ACDelco" class="home-logo-img">
+        <div class="search-box-home">
+            <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <input type="text" id="main-search" class="search-input-home" placeholder="Buscar peça, SKU, aplicação ou conversão..." onkeypress="if(event.key === 'Enter') realizarBusca(this.value)">
+        </div>
+        <div class="home-buttons">
+            <button class="btn-home" onclick="realizarBusca('')">Exibir Todas as Peças</button>
+        </div>
+        <div id="home-loading" class="hidden" style="margin-top: 20px; font-size: 14px; color: #888;">Sincronizando catálogo...</div>
+    </div>
+
+    <div id="results-view" class="hidden">
+        <header>
+            <img src="logo.png" alt="Logo ACDelco" class="header-logo-img" onclick="voltarHome()">
+            <div class="search-box-nav">
+                <svg class="search-icon" viewBox="0 0 24 24" style="left:12px; width:18px;"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input type="text" id="nav-search" class="search-input-nav" placeholder="Buscar..." onkeyup="realizarBusca(this.value)">
+            </div>
+        </header>
+
+        <div id="advanced-filters" class="filters-bar hidden">
+            <select id="selMarca" class="filter-select" onchange="aplicarFiltros()"><option value="">Marca (Todos)</option></select>
+            <select id="selModelo" class="filter-select" onchange="aplicarFiltros()" disabled><option value="">Modelo (Todos)</option></select>
+            <select id="selAno" class="filter-select" onchange="aplicarFiltros()" disabled><option value="">Ano (Todos)</option></select>
+        </div>
+
+        <div class="container">
+            <div class="grid-container" id="catalogoGrid"></div>
+            
+            <div class="pagination" id="pagination-controls">
+                <button class="btn-page" id="btn-prev" onclick="mudarPagina(-1)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <span class="page-info" id="page-info">Página 1 de X</span>
+                <button class="btn-page" id="btn-next" onclick="mudarPagina(1)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalGeral" onclick="if(event.target===this) fecharModal()">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle">Detalhes</h3>
+                <div class="close-btn" onclick="fecharModal()">×</div>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        let catalogoGlobal = [];
+        let resultadoBusca = [];     
+        let resultadoFinal = [];     
+        
+        const ITENS_POR_PAGINA = 20;
+        let paginaAtual = 1;
+
+        async function init() {
+            document.getElementById('home-loading').classList.remove('hidden');
+            try {
+                const res = await fetch('/api/pecas');
+                catalogoGlobal = await res.json();
+                document.getElementById('home-loading').classList.add('hidden');
+            } catch (err) {
+                document.getElementById('home-loading').innerText = "Erro ao conectar com servidor.";
+            }
+        }
+
+        function voltarHome() {
+            document.getElementById('results-view').classList.add('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+            document.getElementById('main-search').value = '';
+            fecharModal();
+        }
+
+        function realizarBusca(termo) {
+            fecharModal();
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('results-view').classList.remove('hidden');
+            
+            document.getElementById('nav-search').value = termo;
+
+            const query = termo.toLowerCase().trim();
+
+            if (query === '') {
+                resultadoBusca = catalogoGlobal;
+            } else {
+                resultadoBusca = catalogoGlobal.filter(p => {
+                    return (p.sku && String(p.sku).toLowerCase().includes(query)) ||
+                           (p.nome && String(p.nome).toLowerCase().includes(query)) ||
+                           (p.termos_ocultos && p.termos_ocultos.includes(query));
+                });
+            }
+
+            if (resultadoBusca.length > 1 && query !== '') {
+                document.getElementById('advanced-filters').classList.remove('hidden');
+                preencherSelectMarca();
+            } else {
+                document.getElementById('advanced-filters').classList.add('hidden');
+                resetarFiltros();
+            }
+
+            aplicarFiltros();
+        }
+
+        function resetarFiltros() {
+            document.getElementById('selMarca').innerHTML = '<option value="">Marca (Todos)</option>';
+            document.getElementById('selModelo').innerHTML = '<option value="">Modelo (Todos)</option>';
+            document.getElementById('selAno').innerHTML = '<option value="">Ano (Todos)</option>';
+            document.getElementById('selModelo').disabled = true;
+            document.getElementById('selAno').disabled = true;
+        }
+
+        function preencherSelectMarca() {
+            const marcas = new Set();
+            resultadoBusca.forEach(p => {
+                if(p.apps_embutidas) {
+                    p.apps_embutidas.forEach(a => { if(a.marca) marcas.add(a.marca.toUpperCase()); });
+                }
+            });
+            
+            let html = '<option value="">Marca (Todos)</option>';
+            Array.from(marcas).sort().forEach(m => html += `<option value="${m}">${m}</option>`);
+            document.getElementById('selMarca').innerHTML = html;
+        }
+
+        function preencherSelectModelo(marcaSelecionada) {
+            const modelos = new Set();
+            resultadoBusca.forEach(p => {
+                if(p.apps_embutidas) {
+                    p.apps_embutidas.forEach(a => { 
+                        if(a.marca && a.marca.toUpperCase() === marcaSelecionada && a.modelo) {
+                            modelos.add(a.modelo.toUpperCase());
+                        }
+                    });
+                }
+            });
+            
+            let html = '<option value="">Modelo (Todos)</option>';
+            Array.from(modelos).sort().forEach(m => html += `<option value="${m}">${m}</option>`);
+            const selModelo = document.getElementById('selModelo');
+            selModelo.innerHTML = html;
+            selModelo.disabled = modelos.size === 0;
+        }
+
+        function preencherSelectAno() {
+            let html = '<option value="">Ano (Todos)</option>';
+            for(let i = 2026; i >= 1990; i--) html += `<option value="${i}">${i}</option>`;
+            const selAno = document.getElementById('selAno');
+            selAno.innerHTML = html;
+            selAno.disabled = false;
+        }
+
+        function aplicarFiltros() {
+            const marca = document.getElementById('selMarca').value;
+            const modelo = document.getElementById('selModelo').value;
+            const ano = document.getElementById('selAno').value;
+
+            if (marca && document.getElementById('selModelo').options.length <= 1) preencherSelectModelo(marca);
+            if (modelo && document.getElementById('selAno').options.length <= 1) preencherSelectAno();
+            
+            if (!marca) { resetarFiltros(); preencherSelectMarca(); }
+
+            resultadoFinal = resultadoBusca.filter(p => {
+                if (!marca) return true;
+                
+                let temCompatibilidade = false;
+                if (p.apps_embutidas) {
+                    p.apps_embutidas.forEach(a => {
+                        if (String(a.marca).toUpperCase() === marca) {
+                            if (!modelo || String(a.modelo).toUpperCase() === modelo) {
+                                if (!ano) temCompatibilidade = true;
+                                else {
+                                    const anoIni = a.ano_inicio || 1900;
+                                    const anoFim = a.ano_fim && a.ano_fim !== 'nan' ? a.ano_fim : 2026;
+                                    if (parseInt(ano) >= anoIni && parseInt(ano) <= anoFim) temCompatibilidade = true;
+                                }
+                            }
+                        }
+                    });
+                }
+                return temCompatibilidade;
+            });
+
+            paginaAtual = 1;
+            renderizarPagina();
+        }
+
+        function mudarPagina(direcao) {
+            const totalPaginas = Math.ceil(resultadoFinal.length / ITENS_POR_PAGINA);
+            paginaAtual += direcao;
+            if (paginaAtual < 1) paginaAtual = 1;
+            if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+            renderizarPagina();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderizarPagina() {
+            const grid = document.getElementById('catalogoGrid');
+            grid.innerHTML = '';
+
+            if (resultadoFinal.length === 0) {
+                grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 40px; color:var(--ios-text-muted);">Nenhuma peça encontrada.</div>`;
+                document.getElementById('pagination-controls').classList.add('hidden');
+                return;
+            }
+
+            const totalPaginas = Math.ceil(resultadoFinal.length / ITENS_POR_PAGINA);
+            const start = (paginaAtual - 1) * ITENS_POR_PAGINA;
+            const end = start + ITENS_POR_PAGINA;
+            const itensPagina = resultadoFinal.slice(start, end);
+
+            itensPagina.forEach(p => {
+                const sku = p.sku || 'N/A';
+                const nome = p.nome || 'Peça ACDelco';
+                const desc = p.descricao || '';
+
+                grid.innerHTML += `
+                    <div class="card">
+                        <div class="sku-label">SKU ${sku}</div>
+                        <h3 class="card-title">${nome}</h3>
+                        <div class="card-desc">${desc}</div>
+                        
+                        <div class="card-actions">
+                            <button class="btn-action" onclick="abrirModais('${sku}', 'aplicacoes')" title="Veículos Compatíveis">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 11V7a2 2 0 0 0-2-2H6.5a2 2 0 0 0-1.9 1.4L3 11v6a2 2 0 0 0 2 2h1v2a1 1 0 0 0 2 0v-2h8v2a1 1 0 0 0 2 0v-2h1a2 2 0 0 0 2-2v-6h-7z"/></svg> 
+                            </button>
+                            <button class="btn-action" style="color:var(--acdelco-red);" onclick="abrirModais('${sku}', 'concorrentes')" title="Conversões">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg> 
+                            </button>
+                            <button class="btn-action" style="color:#e67e22;" onclick="abrirModais('${sku}', 'relacionadas')" title="Peças para o mesmo veículo">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> 
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('pagination-controls').classList.remove('hidden');
+            document.getElementById('page-info').innerText = `Página ${paginaAtual} de ${totalPaginas}`;
+            document.getElementById('btn-prev').disabled = paginaAtual === 1;
+            document.getElementById('btn-next').disabled = paginaAtual === totalPaginas;
+        }
+
+        async function abrirModais(sku, tipo) {
+            let titulo = '';
+            if(tipo === 'aplicacoes') titulo = 'Veículos Compatíveis';
+            else if(tipo === 'concorrentes') titulo = 'Códigos Equivalentes';
+            else if(tipo === 'relacionadas') titulo = 'Peças p/ o Mesmo Veículo';
+
+            document.getElementById('modalTitle').innerText = titulo;
+            document.getElementById('modalBody').innerHTML = '<div class="loading">Buscando informações cruzadas...</div>';
+            document.getElementById('modalGeral').style.display = 'flex';
+
+            try {
+                const res = await fetch(`/api/pecas/${sku}/${tipo}`);
+                const dados = await res.json();
+                
+                if (dados.length === 0) {
+                    document.getElementById('modalBody').innerHTML = `<div class="modal-item"><span class="item-title">Nenhum dado relacionado encontrado.</span></div>`;
+                    return;
+                }
+                
+                let html = '';
+                dados.forEach(item => {
+                    if (tipo === 'aplicacoes') {
+                        html += `
+                        <div class="modal-item">
+                            <span class="item-title">${item.marca} ${item.modelo} (${item.ano_inicio} - ${item.ano_fim || 'Atual'})</span>
+                            <span class="item-subtitle">Motor: ${item.motorizacao || 'N/A'}</span>
+                        </div>`;
+                    } else if (tipo === 'concorrentes') {
+                        html += `
+                        <div class="modal-item">
+                            <span class="item-title">${item.competidor}</span>
+                            <span class="item-subtitle" style="color:var(--acdelco-red); font-weight:600; font-size:14px;">${item.pn_competidor}</span>
+                        </div>`;
+                    } else if (tipo === 'relacionadas') {
+                        html += `
+                        <div class="modal-item" style="cursor: pointer;" onclick="realizarBusca('${item.sku}')">
+                            <span class="item-title" style="color:var(--ios-blue);">${item.nome}</span>
+                            <span class="item-subtitle">SKU: ${item.sku} | ${item.descricao}</span>
+                        </div>`;
+                    }
+                });
+                document.getElementById('modalBody').innerHTML = html;
+            } catch (e) {
+                document.getElementById('modalBody').innerHTML = `<div class="loading">Erro ao carregar dados.</div>`;
+            }
+        }
+
+        function fecharModal() { document.getElementById('modalGeral').style.display = 'none'; }
+
+        init();
+    </script>
+</body>
+</html>
