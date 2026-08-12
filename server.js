@@ -24,10 +24,13 @@ async function sincronizarPlanilha() {
         cache.concorrentes = resConcorrentes.data || [];
 
         cache.pecas = pecasRaw.map(peca => {
-            const convs = cache.concorrentes.filter(c => String(c.sku).trim() === String(peca.sku).trim());
+            // CORREÇÃO AQUI: Força o SKU a ser texto para a busca funcionar perfeitamente
+            peca.sku = String(peca.sku).trim();
+
+            const convs = cache.concorrentes.filter(c => String(c.sku).trim() === peca.sku);
             const codigos = convs.map(c => c.pn_competidor).join(' ');
 
-            const apps = cache.aplicacoes.filter(a => String(a.sku).trim() === String(peca.sku).trim());
+            const apps = cache.aplicacoes.filter(a => String(a.sku).trim() === peca.sku);
             const carros = apps.map(a => `${a.marca} ${a.modelo}`).join(' ');
 
             peca.termos_ocultos = `${peca.codigo_oem || ''} ${codigos} ${carros}`.toLowerCase();
@@ -57,23 +60,18 @@ app.get('/api/pecas/:sku/concorrentes', (req, res) => {
     res.json(concorrentes);
 });
 
-// NOVA ROTA: Cruzamento Inteligente de Peças Relacionadas
 app.get('/api/pecas/:sku/relacionadas', (req, res) => {
     const skuOriginal = String(req.params.sku).trim();
     
-    // 1. Descobrir os carros (marca/modelo) em que essa peça serve
     const appsDaPeca = cache.aplicacoes.filter(a => String(a.sku).trim() === skuOriginal);
     if (appsDaPeca.length === 0) return res.json([]);
 
-    // Extraímos apenas os nomes dos carros (Ex: "CHEVROLET AGILE") para ficar leve
     const carrosCompativeis = new Set(appsDaPeca.map(a => `${a.marca} ${a.modelo}`.toUpperCase()));
 
-    // 2. Procurar outras peças no catálogo que sirvam para pelo menos 1 desses carros
     const peçasRelacionadas = [];
     
     cache.pecas.forEach(peca => {
-        // Ignora a própria peça que o cliente já está olhando
-        if (String(peca.sku).trim() === skuOriginal) return;
+        if (peca.sku === skuOriginal) return;
         
         let temCarroEmComum = false;
         
@@ -88,7 +86,6 @@ app.get('/api/pecas/:sku/relacionadas', (req, res) => {
         }
         
         if (temCarroEmComum) {
-            // Guarda apenas informações essenciais para o modal
             peçasRelacionadas.push({
                 sku: peca.sku,
                 nome: peca.nome,
@@ -97,7 +94,6 @@ app.get('/api/pecas/:sku/relacionadas', (req, res) => {
         }
     });
 
-    // Como pode haver milhares (ex: todas as peças do Onix), retornamos as 30 primeiras sorteadas
     res.json(peçasRelacionadas.slice(0, 30));
 });
 
