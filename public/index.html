@@ -309,7 +309,7 @@
             fecharModal();
         }
 
-        // ================= BUSCA INTELIGENTE (NOVO MOTOR) =================
+        // =// ================= BUSCA INTELIGENTE (NOVO MOTOR ANTI-ESPAÇO) =================
         function realizarBusca(termo) {
             fecharModal();
             document.getElementById('home-view').classList.add('hidden');
@@ -322,11 +322,12 @@
             if (query === '') {
                 resultadoBusca = catalogoGlobal;
             } else {
-                // Divide a pesquisa em palavras soltas (ex: ["cabo", "de", "vela"])
                 const palavras = query.split(/\s+/);
+                
+                // Cria uma versão da busca sem nenhum espaço (Ex: syl4082)
+                const querySemEspaco = query.replace(/\s+/g, '');
 
                 resultadoBusca = catalogoGlobal.filter(p => {
-                    // Junta todas as informações da peça em um único bloco de texto alvo
                     const textoPeca = [
                         p.sku || '',
                         p.nome || '',
@@ -334,8 +335,16 @@
                         p.termos_ocultos || ''
                     ].join(' ').toLowerCase();
 
-                    // MÁGICA AQUI: A peça só aparece se ela contiver TODAS as palavras digitadas
-                    return palavras.every(palavra => textoPeca.includes(palavra));
+                    // Cria uma versão da peça sem nenhum espaço
+                    const textoSemEspaco = textoPeca.replace(/\s+/g, '');
+
+                    // 1. Verifica se todas as palavras digitadas existem na peça
+                    const matchPalavras = palavras.every(palavra => textoPeca.includes(palavra));
+                    
+                    // 2. Verifica se o código colado/digitado junto existe na peça
+                    const matchCodigo = querySemEspaco.length > 2 && textoSemEspaco.includes(querySemEspaco);
+
+                    return matchPalavras || matchCodigo;
                 });
             }
 

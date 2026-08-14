@@ -9,7 +9,7 @@ const PORT = process.env.PORT || 8080;
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzbVBmd8A20KTIFeoEU688CxsEBDM81mu4tSwLbsYLks9_9xkRHTveNzOnp_aOejOrSug/exec';
 
 let cache = { pecas: [], aplicacoes: [], concorrentes: [] };
-let isSincronizando = false; // Trava de segurança para o Cloud Run
+let isSincronizando = false; 
 
 function limparChaves(array) {
     if (!array || !Array.isArray(array)) return [];
@@ -23,12 +23,9 @@ function limparChaves(array) {
     });
 }
 
-// Essa função agora é ativada apenas quando alguém acessa o site
 async function garantirDados() {
-    // Se o banco já estiver cheio, responde instantaneamente
     if (cache.pecas.length > 0) return true;
     
-    // Se várias pessoas abrirem o site junto, manda as outras aguardarem o primeiro download terminar
     if (isSincronizando) {
         while(isSincronizando) {
             await new Promise(resolve => setTimeout(resolve, 500));
@@ -55,7 +52,14 @@ async function garantirDados() {
             peca.sku = String(peca.sku).trim();
 
             const convs = cache.concorrentes.filter(c => c.sku && String(c.sku).trim() === peca.sku);
-            const codigos = convs.map(c => c.pn_competidor).join(' ');
+            
+            // MÁGICA DOS CONCORRENTES: Cria variações (ex: SYL, 4082, SYL4082, SYL 4082)
+            const codigos = convs.map(c => {
+                const marca = String(c.competidor || '').trim();
+                const pn = String(c.pn_competidor || '').trim();
+                const pnSemEspaco = pn.replace(/\s+/g, '');
+                return `${marca} ${pn} ${pnSemEspaco} ${marca}${pnSemEspaco}`;
+            }).join(' ');
 
             const apps = cache.aplicacoes.filter(a => a.sku && String(a.sku).trim() === peca.sku);
             const carros = apps.map(a => `${a.marca || ''} ${a.modelo || ''}`).join(' ');
@@ -77,7 +81,6 @@ async function garantirDados() {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Agora TODAS as rotas travam e aguardam o garantirDados() terminar
 app.get('/api/pecas', async (req, res) => {
     await garantirDados();
     res.json(cache.pecas);
