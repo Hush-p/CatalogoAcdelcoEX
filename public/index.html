@@ -570,6 +570,79 @@
                 });
             });
         }
+
+        // ================= INTELIGÊNCIA DO BANNER PWA =================
+        let deferredPrompt;
+        const installBanner = document.getElementById('install-banner');
+        const installInstructions = document.getElementById('install-instructions');
+        const btnInstallNative = document.getElementById('btn-install-native');
+
+        function fecharBannerInstalacao() {
+            installBanner.classList.add('hidden');
+            // Salva no celular que o cliente fechou, para não irritar ele toda hora
+            localStorage.setItem('banner_recusado', 'true'); 
+        }
+
+        function verificarDispositivoEExibir() {
+            if (localStorage.getItem('banner_recusado')) return;
+            
+            // Se o app já estiver instalado e rodando em tela cheia, não mostra nada
+            if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) return;
+
+            // Descobre se é um iPhone/iPad
+            const isIos = () => {
+                const userAgent = window.navigator.userAgent.toLowerCase();
+                return /iphone|ipad|ipod/.test(userAgent);
+            };
+
+            if (isIos()) {
+                installInstructions.innerHTML = 'Para instalar no iPhone, toque em <b>Compartilhar</b> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg> abaixo e depois em <b>"Adicionar à Tela de Início"</b>.';
+                installBanner.classList.remove('hidden');
+                installBanner.style.display = 'flex';
+            }
+        }
+
+        // Se for Android, o Google Chrome vai disparar esse evento sozinho
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault(); // Impede a mini-barra feia padrão do Google
+            deferredPrompt = e;
+            
+            if (localStorage.getItem('banner_recusado')) return;
+
+            installInstructions.innerText = 'Instale nosso aplicativo oficial para buscar peças direto da sua tela inicial!';
+            btnInstallNative.classList.remove('hidden');
+            installBanner.classList.remove('hidden');
+            installBanner.style.display = 'flex';
+
+            // Quando clicar no nosso botão verde, chama a tela de instalação nativa do Android
+            btnInstallNative.addEventListener('click', async () => {
+                fecharBannerInstalacao();
+                deferredPrompt.prompt();
+                deferredPrompt = null;
+            });
+        });
+
+        // Espera 2 segundos após o site abrir para mostrar o banner suavemente
+        window.addEventListener('load', () => {
+            setTimeout(verificarDispositivoEExibir, 2000);
+        });
+
+        // ================================================================
+        <!-- BANNER DE INSTALAÇÃO DO APP -->
+    <div id="install-banner" class="hidden" style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 16px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); z-index: 9999; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <img src="logo.png" style="width: 40px; height: 40px; border-radius: 8px; object-fit: contain;"/>
+                <div>
+                    <strong style="font-size: 15px; color: var(--ios-text);">Instalar Catálogo</strong>
+                    <div style="font-size: 12px; color: var(--ios-text-muted);">Acesso rápido e tela cheia</div>
+                </div>
+            </div>
+            <div onclick="fecharBannerInstalacao()" style="width: 28px; height: 28px; background: #f0f0f2; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #888; cursor: pointer;">×</div>
+        </div>
+        <div id="install-instructions" style="font-size: 13.5px; color: var(--ios-text); line-height: 1.4;"></div>
+        <button id="btn-install-native" class="hidden" style="background: var(--ios-blue); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Instalar Agora</button>
+    </div>
     </script>
 </body>
 </html>
