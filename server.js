@@ -58,6 +58,7 @@ async function garantirDados() {
                 const marca = String(c.competidor || '').trim();
                 const pn = String(c.pn_competidor || '').trim();
                 const pnSemEspaco = pn.replace(/\s+/g, '');
+                const pnLimpo = pn.replace(/[\s\-.\/]+/g, '');
                 return `${marca} ${pn} ${pnSemEspaco} ${marca}${pnSemEspaco}`;
             }).join(' ');
 

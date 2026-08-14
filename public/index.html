@@ -309,7 +309,7 @@
             fecharModal();
         }
 
-        // =// ================= BUSCA INTELIGENTE (NOVO MOTOR ANTI-ESPAÇO) =================
+// ================= BUSCA INTELIGENTE (NOVO MOTOR ANTI-TRAÇOS E ESPAÇOS) =================
         function realizarBusca(termo) {
             fecharModal();
             document.getElementById('home-view').classList.add('hidden');
@@ -322,10 +322,12 @@
             if (query === '') {
                 resultadoBusca = catalogoGlobal;
             } else {
-                const palavras = query.split(/\s+/);
+                // Divide a pesquisa pelas palavras separadas por espaços OU traços
+                const palavras = query.split(/[\s\-]+/);
                 
-                // Cria uma versão da busca sem nenhum espaço (Ex: syl4082)
-                const querySemEspaco = query.replace(/\s+/g, '');
+                // Cria uma versão "limpa" da busca sem nenhum espaço, traço, ponto ou barra
+                // Ex: "st-v25" vira "stv25"
+                const queryLimpa = query.replace(/[\s\-.\/]+/g, '');
 
                 resultadoBusca = catalogoGlobal.filter(p => {
                     const textoPeca = [
@@ -335,14 +337,14 @@
                         p.termos_ocultos || ''
                     ].join(' ').toLowerCase();
 
-                    // Cria uma versão da peça sem nenhum espaço
-                    const textoSemEspaco = textoPeca.replace(/\s+/g, '');
+                    // Cria uma versão da peça inteira também sem espaços, traços, pontos, etc.
+                    const textoPecaLimpo = textoPeca.replace(/[\s\-.\/]+/g, '');
 
-                    // 1. Verifica se todas as palavras digitadas existem na peça
+                    // 1. Verifica se todas as palavras digitadas soltas existem na peça
                     const matchPalavras = palavras.every(palavra => textoPeca.includes(palavra));
                     
-                    // 2. Verifica se o código colado/digitado junto existe na peça
-                    const matchCodigo = querySemEspaco.length > 2 && textoSemEspaco.includes(querySemEspaco);
+                    // 2. Verifica se o código colado (sem traços) existe na peça limpa
+                    const matchCodigo = queryLimpa.length > 2 && textoPecaLimpo.includes(queryLimpa);
 
                     return matchPalavras || matchCodigo;
                 });
