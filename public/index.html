@@ -107,11 +107,23 @@
             z-index: 100;
         }
         
-        .header-logo-img { 
-            height: 28px; 
-            width: auto; 
+        /* NOVO ÍCONE DE CASA (HOME) NO CABEÇALHO */
+        .btn-home-icon {
+            width: 40px; 
+            height: 40px; 
+            background: #f0f0f2; 
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
             cursor: pointer; 
-            object-fit: contain;
+            color: var(--ios-text-muted); 
+            transition: 0.2s; 
+            flex-shrink: 0;
+        }
+        .btn-home-icon:hover { 
+            background: #e0e0e2; 
+            color: var(--acdelco-blue); 
         }
         
         .search-box-nav { flex-grow: 1; max-width: 600px; position: relative; }
@@ -226,7 +238,14 @@
 
     <div id="results-view" class="hidden">
         <header>
-            <img src="logo.png" alt="Logo ACDelco" class="header-logo-img" onclick="voltarHome()">
+            <!-- NOVO ÍCONE DE CASA (HOME) -->
+            <div class="btn-home-icon" onclick="voltarHome()" title="Voltar ao Início">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px;">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+            </div>
+
             <div class="search-box-nav">
                 <svg class="search-icon" viewBox="0 0 24 24" style="left:12px; width:18px;"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                 <input type="text" id="nav-search" class="search-input-nav" placeholder="Buscar..." onkeyup="realizarBusca(this.value)">
@@ -290,6 +309,7 @@
             fecharModal();
         }
 
+        // ================= BUSCA INTELIGENTE (NOVO MOTOR) =================
         function realizarBusca(termo) {
             fecharModal();
             document.getElementById('home-view').classList.add('hidden');
@@ -302,10 +322,20 @@
             if (query === '') {
                 resultadoBusca = catalogoGlobal;
             } else {
+                // Divide a pesquisa em palavras soltas (ex: ["cabo", "de", "vela"])
+                const palavras = query.split(/\s+/);
+
                 resultadoBusca = catalogoGlobal.filter(p => {
-                    return (p.sku && String(p.sku).toLowerCase().includes(query)) ||
-                           (p.nome && String(p.nome).toLowerCase().includes(query)) ||
-                           (p.termos_ocultos && p.termos_ocultos.includes(query));
+                    // Junta todas as informações da peça em um único bloco de texto alvo
+                    const textoPeca = [
+                        p.sku || '',
+                        p.nome || '',
+                        p.descricao || '',
+                        p.termos_ocultos || ''
+                    ].join(' ').toLowerCase();
+
+                    // MÁGICA AQUI: A peça só aparece se ela contiver TODAS as palavras digitadas
+                    return palavras.every(palavra => textoPeca.includes(palavra));
                 });
             }
 
@@ -319,6 +349,7 @@
 
             aplicarFiltros();
         }
+        // =================================================================
 
         function resetarFiltros() {
             document.getElementById('selMarca').innerHTML = '<option value="">Marca (Todos)</option>';
@@ -445,8 +476,13 @@
                             <button class="btn-action" style="color:var(--acdelco-red);" onclick="abrirModais('${sku}', 'concorrentes')" title="Conversões">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg> 
                             </button>
-                            <button class="btn-action" style="color:#e67e22;" onclick="abrirModais('${sku}', 'relacionadas')" title="Peças para o mesmo veículo">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> 
+                            
+                            <!-- NOVO ÍCONE DE ENGRENAGEM PARA RELACIONADOS -->
+                            <button class="btn-action" style="color:#607d8b;" onclick="abrirModais('${sku}', 'relacionadas')" title="Componentes Relacionados">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                                </svg> 
                             </button>
                         </div>
                     </div>
