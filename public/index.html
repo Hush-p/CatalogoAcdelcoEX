@@ -110,7 +110,6 @@
             z-index: 100;
         }
         
-        /* NOVO ÍCONE DE CASA (HOME) NO CABEÇALHO */
         .btn-home-icon {
             width: 40px; 
             height: 40px; 
@@ -227,7 +226,7 @@
 </head>
 <body>
 
-   <div id="home-view" style="position: relative;">
+    <div id="home-view" style="position: relative;">
         <img src="logo.png" alt="Logo ACDelco" class="home-logo-img">
         <div class="search-box-home">
             <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
@@ -240,18 +239,15 @@
         
         <div id="home-loading" class="hidden" style="margin-top: 20px; font-size: 14px; color: #888;">Sincronizando catálogo...</div>
 
-        <!-- NOVO LINK DISCRETO NO RODAPÉ -->
+        <!-- LINK DISCRETO NO RODAPÉ -->
         <div style="position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); font-size: 13px; color: var(--ios-text-muted); cursor: pointer; display: flex; align-items: center; gap: 6px; text-decoration: underline;" onclick="mostrarBannerManualmente()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
             Instalar App
         </div>
     </div>
-        <div id="home-loading" class="hidden" style="margin-top: 20px; font-size: 14px; color: #888;">Sincronizando catálogo...</div>
-    </div>
 
     <div id="results-view" class="hidden">
         <header>
-            <!-- NOVO ÍCONE DE CASA (HOME) -->
             <div class="btn-home-icon" onclick="voltarHome()" title="Voltar ao Início">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px;">
                     <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
@@ -296,6 +292,22 @@
         </div>
     </div>
 
+    <!-- O BANNER AGORA ESTÁ NO LUGAR CORRETO: ANTES DA TAG SCRIPT -->
+    <div id="install-banner" class="hidden" style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 16px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); z-index: 9999; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <img src="logo.png" style="width: 40px; height: 40px; border-radius: 8px; object-fit: contain;"/>
+                <div>
+                    <strong style="font-size: 15px; color: var(--ios-text);">Instalar Catálogo</strong>
+                    <div style="font-size: 12px; color: var(--ios-text-muted);">Acesso rápido e tela cheia</div>
+                </div>
+            </div>
+            <div onclick="fecharBannerInstalacao()" style="width: 28px; height: 28px; background: #f0f0f2; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #888; cursor: pointer;">×</div>
+        </div>
+        <div id="install-instructions" style="font-size: 13.5px; color: var(--ios-text); line-height: 1.4;"></div>
+        <button id="btn-install-native" class="hidden" style="background: var(--ios-blue); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Instalar Agora</button>
+    </div>
+
     <script>
         let catalogoGlobal = [];
         let resultadoBusca = [];     
@@ -322,7 +334,6 @@
             fecharModal();
         }
 
-// ================= BUSCA INTELIGENTE (NOVO MOTOR ANTI-TRAÇOS E ESPAÇOS) =================
         function realizarBusca(termo) {
             fecharModal();
             document.getElementById('home-view').classList.add('hidden');
@@ -335,11 +346,7 @@
             if (query === '') {
                 resultadoBusca = catalogoGlobal;
             } else {
-                // Divide a pesquisa pelas palavras separadas por espaços OU traços
                 const palavras = query.split(/[\s\-]+/);
-                
-                // Cria uma versão "limpa" da busca sem nenhum espaço, traço, ponto ou barra
-                // Ex: "st-v25" vira "stv25"
                 const queryLimpa = query.replace(/[\s\-.\/]+/g, '');
 
                 resultadoBusca = catalogoGlobal.filter(p => {
@@ -350,13 +357,9 @@
                         p.termos_ocultos || ''
                     ].join(' ').toLowerCase();
 
-                    // Cria uma versão da peça inteira também sem espaços, traços, pontos, etc.
                     const textoPecaLimpo = textoPeca.replace(/[\s\-.\/]+/g, '');
 
-                    // 1. Verifica se todas as palavras digitadas soltas existem na peça
                     const matchPalavras = palavras.every(palavra => textoPeca.includes(palavra));
-                    
-                    // 2. Verifica se o código colado (sem traços) existe na peça limpa
                     const matchCodigo = queryLimpa.length > 2 && textoPecaLimpo.includes(queryLimpa);
 
                     return matchPalavras || matchCodigo;
@@ -373,7 +376,6 @@
 
             aplicarFiltros();
         }
-        // =================================================================
 
         function resetarFiltros() {
             document.getElementById('selMarca').innerHTML = '<option value="">Marca (Todos)</option>';
@@ -501,7 +503,6 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg> 
                             </button>
                             
-                            <!-- NOVO ÍCONE DE ENGRENAGEM PARA RELACIONADOS -->
                             <button class="btn-action" style="color:#607d8b;" onclick="abrirModais('${sku}', 'relacionadas')" title="Componentes Relacionados">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <circle cx="12" cy="12" r="3"></circle>
@@ -570,7 +571,6 @@
 
         init();
 
-        // NOVO: Registra o Service Worker para transformar em App
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/sw.js').then(reg => {
@@ -583,34 +583,36 @@
 
         // ================= INTELIGÊNCIA DO BANNER PWA =================
         let deferredPrompt;
-        const installBanner = document.getElementById('install-banner');
-        const installInstructions = document.getElementById('install-instructions');
-        const btnInstallNative = document.getElementById('btn-install-native');
-
+        
         function fecharBannerInstalacao() {
-            installBanner.classList.add('hidden');
-            // Salva no celular que o cliente fechou, para não irritar ele toda hora
+            document.getElementById('install-banner').classList.add('hidden');
             localStorage.setItem('banner_recusado', 'true'); 
         }
 
         function mostrarBannerManualmente() {
-            // Limpa qualquer bloqueio antigo
+            const installBanner = document.getElementById('install-banner');
+            const installInstructions = document.getElementById('install-instructions');
+            const btnInstallNative = document.getElementById('btn-install-native');
+            
+            // Segurança: Se os elementos não existirem na tela, não faz nada para evitar erros
+            if (!installBanner || !installInstructions || !btnInstallNative) return;
+
+            // Limpa a memória para forçar o banner a aparecer de novo
             localStorage.removeItem('banner_recusado'); 
             
             const userAgent = window.navigator.userAgent.toLowerCase();
             const isIos = /iphone|ipad|ipod/.test(userAgent);
             
             if (isIos) {
-                // Força mensagem do iPhone
                 installInstructions.innerHTML = 'Para instalar no iPhone, toque em <b>Compartilhar</b> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg> abaixo e depois em <b>"Adicionar à Tela de Início"</b>.';
                 btnInstallNative.classList.add('hidden');
                 installBanner.classList.remove('hidden');
                 installBanner.style.display = 'flex';
             } else if (deferredPrompt) {
-                // Dispara o instalador nativo do Android
+                // Instalação nativa do Android (abre o balão do próprio Chrome)
                 deferredPrompt.prompt();
             } else {
-                // Se o Android estiver teimoso e esconder o instalador nativo
+                // Aviso manual para o Android caso o nativo falhe
                 installInstructions.innerHTML = 'No Android, toque nos <b>3 pontinhos</b> do seu navegador (no canto superior) e selecione <b>"Adicionar à tela inicial"</b> ou <b>"Instalar aplicativo"</b>.';
                 btnInstallNative.classList.add('hidden');
                 installBanner.classList.remove('hidden');
@@ -618,67 +620,10 @@
             }
         }
 
-        function verificarDispositivoEExibir() {
-            if (localStorage.getItem('banner_recusado')) return;
-            
-            // Se o app já estiver instalado e rodando em tela cheia, não mostra nada
-            if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) return;
-
-            // Descobre se é um iPhone/iPad
-            const isIos = () => {
-                const userAgent = window.navigator.userAgent.toLowerCase();
-                return /iphone|ipad|ipod/.test(userAgent);
-            };
-
-            if (isIos()) {
-                installInstructions.innerHTML = 'Para instalar no iPhone, toque em <b>Compartilhar</b> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg> abaixo e depois em <b>"Adicionar à Tela de Início"</b>.';
-                installBanner.classList.remove('hidden');
-                installBanner.style.display = 'flex';
-            }
-        }
-
-        // Se for Android, o Google Chrome vai disparar esse evento sozinho
         window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault(); // Impede a mini-barra feia padrão do Google
+            e.preventDefault();
             deferredPrompt = e;
-            
-            if (localStorage.getItem('banner_recusado')) return;
-
-            installInstructions.innerText = 'Instale nosso aplicativo oficial para buscar peças direto da sua tela inicial!';
-            btnInstallNative.classList.remove('hidden');
-            installBanner.classList.remove('hidden');
-            installBanner.style.display = 'flex';
-
-            // Quando clicar no nosso botão verde, chama a tela de instalação nativa do Android
-            btnInstallNative.addEventListener('click', async () => {
-                fecharBannerInstalacao();
-                deferredPrompt.prompt();
-                deferredPrompt = null;
-            });
         });
-
-        // Espera 2 segundos após o site abrir para mostrar o banner suavemente
-        window.addEventListener('load', () => {
-            setTimeout(verificarDispositivoEExibir, 2000);
-        });
-        // ================================================================
     </script>
-
-    <!-- BANNER DE INSTALAÇÃO DO APP -->
-    <div id="install-banner" class="hidden" style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 16px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); z-index: 9999; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border);">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <img src="logo.png" style="width: 40px; height: 40px; border-radius: 8px; object-fit: contain;"/>
-                <div>
-                    <strong style="font-size: 15px; color: var(--ios-text);">Instalar Catálogo</strong>
-                    <div style="font-size: 12px; color: var(--ios-text-muted);">Acesso rápido e tela cheia</div>
-                </div>
-            </div>
-            <div onclick="fecharBannerInstalacao()" style="width: 28px; height: 28px; background: #f0f0f2; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #888; cursor: pointer;">×</div>
-        </div>
-        <div id="install-instructions" style="font-size: 13.5px; color: var(--ios-text); line-height: 1.4;"></div>
-        <button id="btn-install-native" class="hidden" style="background: var(--ios-blue); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Instalar Agora</button>
-    </div>
-
 </body>
 </html>
