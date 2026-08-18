@@ -4,6 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ACDelco Catálogo</title>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FMZVWQK4R8"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-FMZVWQK4R8');
+    </script>
+    <!-- Fim Google tag -->
+
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#f5f5f7">
     <link rel="apple-touch-icon" href="logo.png">
@@ -261,7 +273,7 @@
             </div>
         </header>
 
-        <!-- FILTROS COM A LÓGICA CORRIGIDA (mudouMarca, mudouModelo) -->
+        <!-- FILTROS -->
         <div id="advanced-filters" class="filters-bar hidden">
             <select id="selMarca" class="filter-select" onchange="mudouMarca()"><option value="">Marca (Todos)</option></select>
             <select id="selModelo" class="filter-select" onchange="mudouModelo()" disabled><option value="">Modelo (Todos)</option></select>
@@ -293,7 +305,7 @@
         </div>
     </div>
 
-    <!-- BANNER PWA (INTOCADO) -->
+    <!-- BANNER PWA -->
     <div id="install-banner" class="hidden" style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 16px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); z-index: 9999; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border);">
         <div style="display: flex; justify-content: space-between; align-items: center;">
             <div style="display: flex; align-items: center; gap: 12px;">
@@ -365,11 +377,18 @@
 
                     return matchPalavras || matchCodigo;
                 });
+
+                // NOVO: Envia a palavra pesquisada para o Google Analytics
+                if (typeof gtag === 'function') {
+                    gtag('event', 'search', {
+                        search_term: query
+                    });
+                }
             }
 
             if (resultadoBusca.length > 1 && query !== '') {
                 document.getElementById('advanced-filters').classList.remove('hidden');
-                resetarFiltros(); // Força a faxina inicial
+                resetarFiltros(); 
                 preencherSelectMarca();
             } else {
                 document.getElementById('advanced-filters').classList.add('hidden');
@@ -379,7 +398,7 @@
             aplicarFiltros();
         }
 
-        // ================= CASCATA DE FILTROS CORRIGIDA =================
+        // ================= CASCATA DE FILTROS =================
         function resetarFiltros() {
             document.getElementById('selMarca').innerHTML = '<option value="">Marca (Todos)</option>';
             document.getElementById('selModelo').innerHTML = '<option value="">Modelo (Todos)</option>';
@@ -390,7 +409,6 @@
 
         function mudouMarca() {
             const marca = document.getElementById('selMarca').value;
-            // Limpa os filhos antes de carregar os novos
             document.getElementById('selModelo').innerHTML = '<option value="">Modelo (Todos)</option>';
             document.getElementById('selAno').innerHTML = '<option value="">Ano (Todos)</option>';
             document.getElementById('selModelo').disabled = true;
@@ -402,7 +420,6 @@
 
         function mudouModelo() {
             const modelo = document.getElementById('selModelo').value;
-            // Limpa os anos antes de carregar os novos
             document.getElementById('selAno').innerHTML = '<option value="">Ano (Todos)</option>';
             document.getElementById('selAno').disabled = true;
 
@@ -451,18 +468,14 @@
             resultadoBusca.forEach(p => {
                 if(p.apps_embutidas) {
                     p.apps_embutidas.forEach(a => { 
-                        // Verifica se é exatamente a marca e o modelo que estão selecionados
                         if(a.marca && a.marca.toUpperCase() === marcaSel && a.modelo && a.modelo.toUpperCase() === modeloSel) {
                             
                             let anoIni = parseInt(a.ano_inicio) || 1990;
-                            // Se ano_fim for vazio ou 'nan', assumimos o ano atual (2026)
                             let anoFim = (a.ano_fim && String(a.ano_fim).toLowerCase() !== 'nan') ? parseInt(a.ano_fim) : 2026;
                             
-                            // Proteção de segurança caso alguém digite errado na planilha (ex: 200 ao invés de 2000)
                             if (anoIni < 1950) anoIni = 1990;
                             if (anoFim > 2030) anoFim = 2026;
 
-                            // Adiciona todos os anos entre o início e o fim na nossa lista
                             for(let i = anoIni; i <= anoFim; i++) {
                                 anosValidos.add(i);
                             }
@@ -473,14 +486,12 @@
             
             let html = '<option value="">Ano (Todos)</option>';
             
-            // Transforma a lista de anos válida, organiza do mais novo pro mais velho e cria os botões
             Array.from(anosValidos).sort((a, b) => b - a).forEach(ano => {
                 html += `<option value="${ano}">${ano}</option>`;
             });
             
             const selAno = document.getElementById('selAno');
             selAno.innerHTML = html;
-            // Só libera a caixa de anos se encontrou alguma data
             selAno.disabled = anosValidos.size === 0;
         }
 
@@ -488,8 +499,6 @@
             const marca = document.getElementById('selMarca').value;
             const modelo = document.getElementById('selModelo').value;
             const ano = document.getElementById('selAno').value;
-
-            // Retiramos a lógica que travava os menus aqui de dentro!
 
             resultadoFinal = resultadoBusca.filter(p => {
                 if (!marca) return true;
@@ -515,7 +524,6 @@
             paginaAtual = 1;
             renderizarPagina();
         }
-        // ================================================================
 
         function mudarPagina(direcao) {
             const totalPaginas = Math.ceil(resultadoFinal.length / ITENS_POR_PAGINA);
